@@ -16,7 +16,7 @@ Online Images Hub is an ASP.NET Core MVC photo-printing store: customers registe
 | --- | --- | --- |
 | ![My Orders](screenshots/04-my-orders.png) | ![Admin dashboard](screenshots/05-admin-dashboard.png) | ![Admin pricing](screenshots/06-admin-pricing.png) |
 
-Demo video: [online-images-hub-demo.mp4](online-images-hub-demo.mp4) — a slow, feature-by-feature walkthrough of the real running app.
+Demo video: [online-images-hub-demo-2x.mp4](online-images-hub-demo-2x.mp4) — a slow, feature-by-feature walkthrough of the real running app.
 
 ## Features
 
