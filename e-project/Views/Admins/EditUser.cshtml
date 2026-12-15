@@ -12,8 +12,9 @@
                     <h4 class="mb-0">✏️ Edit User</h4>
                 </div>
                 <div class="card-body">
-                    <form asp-action="Edit" method="post">
+                    <form asp-action="EditUser" method="post">
                         <input type="hidden" asp-for="Id" />
+                        <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
                         <div class="mb-3">
                             <label asp-for="FullName" class="form-label"></label>

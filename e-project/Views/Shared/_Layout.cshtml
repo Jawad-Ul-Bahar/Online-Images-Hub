@@ -1,11 +1,11 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <title>MyImage - Online Photo Printing</title>
-    <meta name="description" content="Upload and order high-quality photo prints with MyImage.">
+    <title>@(ViewData["Title"] != null ? ViewData["Title"] + " | " : "")Online Images Hub — Photo Printing</title>
+    <meta name="description" content="Upload JPEG photos, choose print sizes with live PKR pricing, and track your photo print orders with Online Images Hub.">
     <meta name="keywords" content="photo printing, online photo orders, custom prints">
 
     <!-- Favicons -->
@@ -147,7 +147,7 @@
             <a asp-controller="Home" asp-action="Index" class="logo d-flex align-items-center">
                 <!-- Uncomment the line below if you also wish to use an image logo -->
                 <!-- <img src="~/MyImages/assets/img/logo.png" alt=""> -->
-                <h1 class="sitename">MyImage<span>Prints</span></h1>
+                <h1 class="sitename">Online Images<span>Hub</span></h1>
             </a>
 
             <nav id="navmenu" class="navmenu">
@@ -206,8 +206,8 @@
                     <i class="bi bi-geo-alt icon"></i>
                     <div class="address">
                         <h4>Address</h4>
-                        <p>123 Print Street</p>
-                        <p>New York, NY 535022</p>
+                        <p>Photo printing, ordered online</p>
+                        <p>Upload. Print. Delivered.</p>
                         <p></p>
                     </div>
                 </div>
@@ -217,8 +217,8 @@
                     <div>
                         <h4>Contact</h4>
                         <p>
-                            <strong>Phone:</strong> <span>+1 5589 55488 55</span><br>
-                            <strong>Email:</strong> <span>support@myimageprints.com</span><br>
+                            <strong>Help:</strong> <span>Ask the AI Print Assistant (bottom-right)</span><br>
+                            <strong>Orders:</strong> <span>Track them under My Orders</span><br>
                         </p>
                     </div>
                 </div>
@@ -228,8 +228,8 @@
                     <div>
                         <h4>Opening Hours</h4>
                         <p>
-                            <strong>Mon-Sat:</strong> <span>9AM - 6PM</span><br>
-                            <strong>Sunday</strong>: <span>Closed</span>
+                            <strong>Online ordering:</strong> <span>Open 24/7</span><br>
+                            <strong>Print sizes:</strong> <span>Live pricing on the home page</span>
                         </p>
                     </div>
                 </div>
@@ -248,9 +248,9 @@
         </div>
 
         <div class="container copyright text-center mt-4">
-            <p>© <span>Copyright</span> <strong class="px-1 sitename">MyImagePrints</strong> <span>All Rights Reserved</span></p>
+            <p>© <span>Copyright</span> <strong class="px-1 sitename">Online Images Hub</strong> <span>All Rights Reserved</span></p>
             <div class="credits">
-                Designed by <a href="https://bootstrapmade.com/">BootstrapMade</a> Distributed by <a href="https://themewagon.com" target="_blank">ThemeWagon</a>
+                Jawad Ul Bahar | Full-Stack AI Developer | Python • React • AI Automation | SQL &amp; MongoDB
             </div>
         </div>
 
@@ -261,6 +261,8 @@
 
     <!-- Preloader -->
     <div id="preloader"></div>
+
+    @await Html.PartialAsync("_AssistantWidget")
 
     <!-- Vendor JS Files -->
     <script src="~/MyImages/assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>

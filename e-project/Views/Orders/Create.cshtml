@@ -1,4 +1,4 @@
-﻿@model e_project.ViewModels.OrderViewModel
+@model e_project.ViewModels.OrderViewModel
 @using System.Text.Json
 @{
     var priceList = ViewBag.Prices ?? new List<e_project.Models.PrintSizePrice>();
@@ -113,7 +113,7 @@
                 <div class="row justify-content-center text-center">
                     <div class="col-lg-8">
                         <h1>Upload Your Photos</h1>
-                        <p class="mb-0">Easily upload JPEGs, select print sizes, and pay securely through MyImage Prints.</p>
+                        <p class="mb-0">Upload JPEG photos, choose print sizes with live PKR pricing, and pay by card or at the branch.</p>
                     </div>
                 </div>
             </div>
@@ -139,7 +139,7 @@
                         <i class="bi bi-image flex-shrink-0"></i>
                         <div>
                             <h4>Step 1: Upload Photo</h4>
-                            <p>Only JPEG (.jpg/.jpeg) files are accepted.</p>
+                            <p>JPEG (.jpg/.jpeg) only, up to 10 MB per photo. Original photos print sharper than screenshots.</p>
                         </div>
                     </div>
 
@@ -155,7 +155,7 @@
                         <i class="bi bi-credit-card flex-shrink-0"></i>
                         <div>
                             <h4>Step 3: Payment</h4>
-                            <p>Pay securely online or opt for branch payment.</p>
+                            <p>Card (only the last 4 digits are kept for verification) or branch payment.</p>
                         </div>
                     </div>
                 </div>
@@ -165,6 +165,7 @@
                         <h3 class="mb-4">🖼️ Order Your Prints</h3>
                         <form asp-action="Create" enctype="multipart/form-data" method="post">
                             @Html.AntiForgeryToken()
+                            <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
                             <div id="photo-sections">
                                 @for (int i = 0; i < Model.Photos.Count; i++)
@@ -182,14 +183,14 @@
                                                 <option value="">-- Select Size --</option>
                                                 @foreach (var size in prices)
                                                 {
-                                                    <option value="@size.Size">@size.Size (@size.Price.ToString("C"))</option>
+                                                    <option value="@size.Size">@size.Size (PKR @size.Price.ToString("0.00"))</option>
                                                 }
                                             </select>
                                             <span asp-validation-for="@Model.Photos[i].PrintSize" class="text-danger"></span>
                                         </div>
                                         <div class="form-group">
                                             <label asp-for="@Model.Photos[i].Quantity">Quantity</label>
-                                            <input asp-for="@Model.Photos[i].Quantity" class="form-control rounded-pill p-3" type="number" min="1" />
+                                            <input asp-for="@Model.Photos[i].Quantity" class="form-control rounded-pill p-3" type="number" min="1" max="100" value="1" />
                                             <span asp-validation-for="@Model.Photos[i].Quantity" class="text-danger"></span>
                                         </div>
                                     </div>
@@ -199,7 +200,7 @@
                             <button type="button" class="mb-3" id="add-photo">+ Add Another Photo</button>
 
                             <div class="form-group">
-                                <label asp-for="ShippingAddress"></label>
+                                <label asp-for="ShippingAddress">Shipping Address</label>
                                 <input asp-for="ShippingAddress" class="form-control rounded-pill p-3" />
                                 <span asp-validation-for="ShippingAddress" class="text-danger"></span>
                             </div>
@@ -216,13 +217,13 @@
 
                             <div id="credit-card-fields" style="display:none;">
                                 <div class="form-group">
-                                    <label asp-for="CardholderName"></label>
+                                    <label asp-for="CardholderName">Cardholder Name</label>
                                     <input asp-for="CardholderName" class="form-control rounded-pill p-3" />
                                     <span asp-validation-for="CardholderName" class="text-danger"></span>
                                 </div>
                                 <div class="form-group">
-                                    <label asp-for="CreditCardNumber"></label>
-                                    <input asp-for="CreditCardNumber" class="form-control rounded-pill p-3" maxlength="16" />
+                                    <label asp-for="CreditCardNumber">Credit Card Number</label>
+                                    <input asp-for="CreditCardNumber" class="form-control rounded-pill p-3" maxlength="16" inputmode="numeric" autocomplete="cc-number" placeholder="16-digit card number" />
                                     <span asp-validation-for="CreditCardNumber" class="text-danger"></span>
                                 </div>
                                 <div class="form-group mb-4">
@@ -232,13 +233,13 @@
                                 </div>
                                 <div class="form-row">
                                     <div class="form-group col-md-6">
-                                        <label asp-for="ExpiryMonth"></label>
+                                        <label asp-for="ExpiryMonth">Expiry Month</label>
                                         <input asp-for="ExpiryMonth" class="form-control rounded-pill p-3" type="number" min="1" max="12" />
                                         <span asp-validation-for="ExpiryMonth" class="text-danger"></span>
                                     </div>
                                     <div class="form-group col-md-6">
-                                        <label asp-for="ExpiryYear"></label>
-                                        <input asp-for="ExpiryYear" class="form-control rounded-pill p-3" type="number" min="2024" max="2100" />
+                                        <label asp-for="ExpiryYear">Expiry Year</label>
+                                        <input asp-for="ExpiryYear" class="form-control rounded-pill p-3" type="number" min="@DateTime.Now.Year" max="2100" />
                                         <span asp-validation-for="ExpiryYear" class="text-danger"></span>
                                     </div>
                                 </div>
@@ -262,95 +263,76 @@
 
 @section Scripts {
     @await Html.PartialAsync("_ValidationScriptsPartial")
-
-
-    <script>
-              $(document).ready(function () {
-            function toggleCardFields() {
-                if ($('#payment-method').val() === "CreditCard") {
-                    $('#credit-card-fields').slideDown();
-                } else {
-                    $('#credit-card-fields').slideUp();
-                }
-            }
-
-            toggleCardFields();
-            $('#payment-method').change(toggleCardFields);
-
-            $('#add-photo').click(function () {
-                const index = $('#photo-sections .photo-item').length;
-                const html = `
-                <div class="border p-3 mb-3 photo-item position-relative">
-                    <h5>Photo ${index + 1}</h5>
-                    <button type="button" class="btn-close remove-photo" aria-label="Close">&times;</button>
-                    <div class="form-group">
-                        <label for="Photos_${index}__PhotoFile">Upload JPEG</label>
-                        <input type="file" name="Photos[${index}].PhotoFile" class="form-control" accept=".jpg,.jpeg" />
-                    </div>
-                    <div class="form-group">
-                        <label for="Photos_${index}__PrintSize">Print Size</label>
-                        <select name="Photos[${index}].PrintSize" class="form-control">
-                            <option value="">-- Select Size --</option>
-                            ${prices.map(p => {
-                                const size = p.size || p.Size;
-                                const price = p.price ?? p.Price;
-                                return `<option value="${size}">${size} (${(price || 0).toFixed(2)})</option>`;
-                            }).join("")}
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="Photos_${index}__Quantity">Quantity</label>
-                        <input type="number" name="Photos[${index}].Quantity" class="form-control" min="1" />
-                    </div>
-                </div>`;
-                $('#photo-sections').append(html);
-            });
-
-            // Remove photo item when "×" is clicked
-            $(document).on('click', '.remove-photo', function () {
-                $(this).closest('.photo-item').remove();
-            });
-            });
-      </script>
-
     <script>
         const prices = @Html.Raw(JsonSerializer.Serialize(ViewBag.Prices));
 
-        function calculateTotal() {
-            let total = 0;
-
-            $('.photo-item').each(function () {
-                const size = $(this).find('select[name^="Photos"][name$=".PrintSize"]').val();
-                const quantity = parseInt($(this).find('input[name^="Photos"][name$=".Quantity"]').val()) || 0;
-
-                const matchedPrice = prices.find(p => (p.Size || p.size) === size);
-                const price = matchedPrice ? (matchedPrice.Price ?? matchedPrice.price) : 0;
-
-                total += price * quantity;
-            });
-
-            $('#totalPrice').text(`PKR ${total.toFixed(2)}`);
+        function priceOptions() {
+            return '<option value="">-- Select Size --</option>' + prices.map(p => {
+                const size = p.Size || p.size;
+                const price = p.Price ?? p.price;
+                return `<option value="${size}">${size} (PKR ${Number(price).toFixed(2)})</option>`;
+            }).join('');
         }
 
-        $(document).ready(function () {
+        // Re-number photo rows after add/remove so model binding never sees gaps.
+        function reindexPhotos() {
+            document.querySelectorAll('#photo-sections .photo-item').forEach(function (item, i) {
+                item.querySelector('h5').textContent = 'Photo ' + (i + 1);
+                item.querySelectorAll('input, select').forEach(function (field) {
+                    if (field.name) field.name = field.name.replace(/Photos\[\d+\]/, 'Photos[' + i + ']');
+                });
+            });
             calculateTotal();
+        }
 
-            $(document).on('change', 'select[name^="Photos"][name$=".PrintSize"], input[name^="Photos"][name$=".Quantity"]', calculateTotal);
-
-            $(document).on('click', '.remove-photo', function () {
-                $(this).closest('.photo-item').remove();
-                setTimeout(calculateTotal, 100);
+        function calculateTotal() {
+            let total = 0;
+            document.querySelectorAll('#photo-sections .photo-item').forEach(function (item) {
+                const size = item.querySelector('select[name$=".PrintSize"]').value;
+                const quantity = parseInt(item.querySelector('input[name$=".Quantity"]').value) || 0;
+                const matched = prices.find(p => (p.Size || p.size) === size);
+                total += (matched ? Number(matched.Price ?? matched.price) : 0) * quantity;
             });
+            document.getElementById('totalPrice').textContent = 'PKR ' + total.toFixed(2);
+        }
 
-            $('#add-photo').click(function () {
-                setTimeout(() => {
-                    calculateTotal();
-                }, 100);
-            });
+        function toggleCardFields() {
+            document.getElementById('credit-card-fields').style.display =
+                document.getElementById('payment-method').value === 'CreditCard' ? 'block' : 'none';
+        }
+
+        document.getElementById('payment-method').addEventListener('change', toggleCardFields);
+        document.getElementById('add-photo').addEventListener('click', function () {
+            const index = document.querySelectorAll('#photo-sections .photo-item').length;
+            const div = document.createElement('div');
+            div.className = 'border p-3 mb-3 photo-item position-relative';
+            div.innerHTML = `
+                <h5>Photo ${index + 1}</h5>
+                <button type="button" class="btn-close remove-photo" aria-label="Remove photo">&times;</button>
+                <div class="form-group">
+                    <label>Upload JPEG</label>
+                    <input type="file" name="Photos[${index}].PhotoFile" class="form-control" accept=".jpg,.jpeg" />
+                </div>
+                <div class="form-group">
+                    <label>Print Size</label>
+                    <select name="Photos[${index}].PrintSize" class="form-control">${priceOptions()}</select>
+                </div>
+                <div class="form-group">
+                    <label>Quantity</label>
+                    <input type="number" name="Photos[${index}].Quantity" class="form-control" min="1" max="100" value="1" />
+                </div>`;
+            document.getElementById('photo-sections').appendChild(div);
+            reindexPhotos();
         });
+        document.getElementById('photo-sections').addEventListener('click', function (e) {
+            if (e.target.classList.contains('remove-photo')) {
+                e.target.closest('.photo-item').remove();
+                reindexPhotos();
+            }
+        });
+        document.getElementById('photo-sections').addEventListener('change', calculateTotal);
+        document.getElementById('photo-sections').addEventListener('input', calculateTotal);
+        toggleCardFields();
+        calculateTotal();
     </script>
-
-
 }
-
-

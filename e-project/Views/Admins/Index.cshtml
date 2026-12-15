@@ -111,7 +111,7 @@
                             <tr>
                                 <td>#@order.Id</td>
                                 <td>@order.User?.FullName</td>
-                                <td>PKR @order.TotalAmount</td>
+                                <td>PKR @order.TotalAmount.ToString("0.00")</td>
                                 <td>@order.OrderDate.ToString("dd MMM yyyy")</td>
                                 <td>
                                     <span class="badge

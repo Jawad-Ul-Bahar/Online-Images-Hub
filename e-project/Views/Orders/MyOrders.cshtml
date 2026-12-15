@@ -32,13 +32,21 @@
     <section id="orders" class="orders section">
         <div class="container" data-aos="fade-up" data-aos-delay="100">
 
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success">@TempData["Success"]</div>
+            }
             <div class="row mb-3">
                 <div class="col-md-6">
                     <label for="statusFilter" class="form-label">Filter by Status:</label>
                     <select class="form-select w-auto d-inline-block" id="statusFilter" onchange="filterTable()">
                         <option value="">All</option>
                         <option value="Pending">Pending</option>
+                        <option value="Paid">Paid</option>
+                        <option value="Processing">Processing</option>
+                        <option value="Shipped">Shipped</option>
                         <option value="Delivered">Delivered</option>
+                        <option value="Cancelled">Cancelled</option>
                     </select>
                 </div>
             </div>
@@ -59,6 +67,7 @@ else
             </div>
             <div class="card-body">
                 <p><strong>Payment:</strong> @order.PaymentMethod</p>
+                <p><strong>Total:</strong> PKR @order.TotalAmount.ToString("0.00")</p>
                 <p><strong>Shipping Address:</strong> @order.ShippingAddress</p>
                                     <p>
                                         <strong>Status:</strong>
@@ -66,9 +75,9 @@ else
                                         {
                                             <span class="badge bg-warning">Pending</span>
                                         }
-                                        else if (order.Status == "Delivered")
+                                        else if (order.Status == "Paid" || order.Status == "Delivered")
                                         {
-                                            <span class="badge bg-success">Delivered</span>
+                                            <span class="badge bg-success">@order.Status</span>
                                         }
                                         else
                                         {
@@ -84,6 +93,7 @@ else
                             <th>Preview</th>
                             <th>Print Size</th>
                             <th>Quantity</th>
+                                                <th>Line Total</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -99,6 +109,7 @@ else
                                 </td>
                                 <td>@item.PrintSize</td>
                                 <td>@item.Quantity</td>
+                                                        <td>PKR @item.TotalPrice.ToString("0.00")</td>
                             </tr>
                         }
                     </tbody>

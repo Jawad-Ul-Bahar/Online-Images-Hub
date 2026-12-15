@@ -1,0 +1,101 @@
+@* AI Print Assistant: instant answers from live pricing + your order status.
+   Retrieval/rule-based on the server — no external AI API, no key, no cost. *@
+<div id="oih-assistant">
+    <button id="oih-assistant-toggle" type="button" aria-label="Open AI Print Assistant">
+        <i class="bi bi-stars"></i><span>AI Print Assistant</span>
+    </button>
+    <div id="oih-assistant-panel" hidden>
+        <div class="oih-head">
+            <div>
+                <strong>AI Print Assistant</strong>
+                <small>Live prices &amp; order help — instant, no sign-up</small>
+            </div>
+            <button id="oih-assistant-close" type="button" aria-label="Close assistant">&times;</button>
+        </div>
+        <div id="oih-assistant-messages" aria-live="polite">
+            <div class="oih-msg oih-bot">Hello! Ask me about print sizes, prices, uploading photos, payment, or your order status.</div>
+        </div>
+        <div id="oih-assistant-chips"></div>
+        <form id="oih-assistant-form">
+            @Html.AntiForgeryToken()
+            <input id="oih-assistant-input" type="text" placeholder="Ask about prices, sizes, orders..." autocomplete="off" maxlength="300" />
+            <button type="submit">Ask</button>
+        </form>
+    </div>
+</div>
+<style>
+    #oih-assistant { position: fixed; right: 18px; bottom: 86px; z-index: 1200; font-family: 'Segoe UI', sans-serif; }
+    #oih-assistant-toggle { display:flex; align-items:center; gap:.5rem; border:0; border-radius:999px; padding:.8rem 1.1rem;
+        background:linear-gradient(135deg,#0f766e,#2eca6a); color:#fff; font-weight:700; box-shadow:0 10px 28px rgba(0,0,0,.25); cursor:pointer; }
+    #oih-assistant-panel { width:min(360px, calc(100vw - 36px)); height:480px; max-height:calc(100vh - 110px); display:flex; flex-direction:column;
+        background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 22px 55px rgba(0,0,0,.30); margin-bottom:12px; }
+    #oih-assistant-panel[hidden] { display:none; }
+    .oih-head { display:flex; justify-content:space-between; align-items:flex-start; padding:14px 16px; color:#fff;
+        background:linear-gradient(135deg,#0f766e,#115e59); }
+    .oih-head small { display:block; opacity:.85; font-weight:400; }
+    #oih-assistant-close { border:0; background:transparent; color:#fff; font-size:1.5rem; line-height:1; cursor:pointer; }
+    #oih-assistant-messages { flex:1; overflow-y:auto; padding:14px; background:#f8fafc; display:flex; flex-direction:column; gap:10px; }
+    .oih-msg { max-width:88%; padding:10px 12px; border-radius:14px; white-space:pre-line; font-size:.93rem; line-height:1.45; }
+    .oih-bot { background:#e6f4f1; color:#123; align-self:flex-start; border-bottom-left-radius:4px; }
+    .oih-user { background:#0f766e; color:#fff; align-self:flex-end; border-bottom-right-radius:4px; }
+    #oih-assistant-chips { display:flex; flex-wrap:wrap; gap:6px; padding:8px 12px; background:#fff; }
+    #oih-assistant-chips button { border:1px solid #0f766e; color:#0f766e; background:#fff; border-radius:999px;
+        padding:4px 10px; font-size:.8rem; cursor:pointer; }
+    #oih-assistant-form { display:flex; gap:8px; padding:12px; border-top:1px solid #e5e7eb; background:#fff; }
+    #oih-assistant-input { flex:1; border:1px solid #cbd5e1; border-radius:999px; padding:9px 13px; outline:none; }
+    #oih-assistant-form button[type=submit] { border:0; border-radius:999px; padding:9px 16px; background:#2eca6a; color:#fff; font-weight:700; cursor:pointer; }
+</style>
+<script>
+(function () {
+    var panel = document.getElementById('oih-assistant-panel');
+    var toggle = document.getElementById('oih-assistant-toggle');
+    var closeBtn = document.getElementById('oih-assistant-close');
+    var form = document.getElementById('oih-assistant-form');
+    var input = document.getElementById('oih-assistant-input');
+    var messages = document.getElementById('oih-assistant-messages');
+    var chips = document.getElementById('oih-assistant-chips');
+    var token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+
+    function addMsg(text, who) {
+        var div = document.createElement('div');
+        div.className = 'oih-msg ' + (who === 'user' ? 'oih-user' : 'oih-bot');
+        div.textContent = text;
+        messages.appendChild(div);
+        messages.scrollTop = messages.scrollHeight;
+        return div;
+    }
+    function setChips(list) {
+        chips.innerHTML = '';
+        (list || []).forEach(function (label) {
+            var b = document.createElement('button');
+            b.type = 'button'; b.textContent = label;
+            b.addEventListener('click', function () { ask(label); });
+            chips.appendChild(b);
+        });
+    }
+    function ask(question) {
+        if (!question || !question.trim()) return;
+        addMsg(question, 'user');
+        input.value = '';
+        var waiting = addMsg('Thinking...', 'bot');
+        fetch('/Assistant/Ask', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+            body: JSON.stringify({ question: question })
+        }).then(function (r) { return r.json(); }).then(function (data) {
+            waiting.textContent = data.answer;
+            setChips(data.suggestions);
+            messages.scrollTop = messages.scrollHeight;
+        }).catch(function () {
+            waiting.textContent = 'Sorry, the assistant could not answer just now. Please try again.';
+        });
+    }
+    toggle.addEventListener('click', function () {
+        panel.hidden = !panel.hidden;
+        if (!panel.hidden) input.focus();
+    });
+    closeBtn.addEventListener('click', function () { panel.hidden = true; });
+    form.addEventListener('submit', function (e) { e.preventDefault(); ask(input.value); });
+    setChips(['What are your prices?', 'How do I order prints?', 'How can I pay?', 'Track my order']);
+})();
+</script>

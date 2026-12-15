@@ -1,4 +1,4 @@
-﻿@model e_project.ViewModels.ProfileViewModel
+@model e_project.ViewModels.ProfileViewModel
 @{
     ViewData["Title"] = "Profile";
     Layout = "_Layout";
@@ -76,7 +76,7 @@
                 <div class="row d-flex justify-content-center text-center">
                     <div class="col-lg-8">
                         <h1>Manage Your Profile</h1>
-                        <p class="mb-0">Update your email, change your password, or delete your MyImage Prints account securely.</p>
+                        <p class="mb-0">Update your email, change your password, or delete your Online Images Hub account securely.</p>
                     </div>
                 </div>
             </div>
@@ -110,7 +110,7 @@
                         <i class="bi bi-telephone flex-shrink-0"></i>
                         <div>
                             <h3>Need Help?</h3>
-                            <p>Contact us at <a href="mailto:support@myimageprints.com">support@myimageprints.com</a></p>
+                            <p>Ask the AI Print Assistant (bottom-right) about prices, orders and payment.</p>
                         </div>
                     </div>
                 </div>
@@ -163,7 +163,7 @@
                     </form>
 
                     <!-- Delete Account -->
-                    <form asp-action="DeleteAccount" method="post" class="form-card" data-aos="fade-up" data-aos-delay="400">
+                    <form asp-action="DeleteAccount" method="post" class="form-card" data-aos="fade-up" data-aos-delay="400" onsubmit="return confirm('Permanently delete your account and all your orders?');">
                         <h4>Delete Account</h4>
                         <p class="mb-2 text-danger">⚠️ Permanently delete your account and all data. This action cannot be undone.</p>
                         <button type="submit" class="btn btn-danger">Delete My Account</button>

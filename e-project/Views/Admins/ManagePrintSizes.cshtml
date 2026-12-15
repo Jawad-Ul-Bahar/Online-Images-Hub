@@ -5,6 +5,11 @@
 }
 
 <h2>Manage Print Pricing</h2>
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success">@TempData["Message"]</div>
+}
+<p class="text-muted">These live prices drive the home page, the order form total, and the AI Print Assistant.</p>
 
 <a asp-action="CreatePrintSize" asp-controller="Admins" class="btn btn-success mb-3">Add New Size/Price</a>
 
@@ -21,7 +26,7 @@
         {
             <tr>
                 <td>@item.Size</td>
-                <td>@item.Price.ToString("0.00")</td>
+                <td>PKR @item.Price.ToString("0.00")</td>
                 <td>
                     <a asp-action="EditPrintSize" asp-controller="Admins" asp-route-id="@item.Id" class="btn btn-sm btn-primary">Edit</a>
                     <form asp-action="DeletePrintSize" asp-route-id="@item.Id" method="post" class="d-inline">

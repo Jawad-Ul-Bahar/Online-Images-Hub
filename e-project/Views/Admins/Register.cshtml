@@ -23,7 +23,8 @@
                         <div class="col-lg-7">
                             <div class="p-5">
                                 <div class="text-center">
-                                    <h1 class="h4 text-gray-900 mb-4">Create an Admin Account</h1>
+                                    <h1 class="h4 text-gray-900 mb-4">Online Images Hub — Admin Setup</h1>
+                                <p class="small text-muted text-center">@(ViewBag.FirstAdmin == true ? "First-run setup: create the first admin account. After this, admin registration is closed to the public." : "Signed-in admins can create another admin account here.")</p>
                                 </div>
 
                                 <form asp-action="Register" method="post" class="user">
@@ -47,20 +48,9 @@
                                     <input asp-for="Role" type="hidden" value="Admin" />
 
                                     <button type="submit" class="btn btn-primary btn-user btn-block mt-3">Register</button>
-
-                                    <hr>
-                                    <a href="#" class="btn btn-google btn-user btn-block">
-                                        <i class="fab fa-google fa-fw"></i> Register with Google
-                                    </a>
-                                    <a href="#" class="btn btn-facebook btn-user btn-block">
-                                        <i class="fab fa-facebook-f fa-fw"></i> Register with Facebook
-                                    </a>
                                 </form>
 
                                 <hr>
-                                <div class="text-center">
-                                    <a class="small" href="#">Forgot Password?</a>
-                                </div>
                                 <div class="text-center">
                                     <a class="small" asp-action="Login">Already have an account? Login!</a>
                                 </div>

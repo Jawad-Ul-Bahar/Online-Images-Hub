@@ -1,263 +1,113 @@
-# 🖼️ Online-Images-Hub
+# Online Images Hub — Photo Printing
 
-[![.NET](https://img.shields.io/badge/.NET-8.0-purple.svg)](https://dotnet.microsoft.com/download/dotnet/8.0)
-[![ASP.NET Core](https://img.shields.io/badge/ASP.NET%20Core-MVC-blue.svg)](https://docs.microsoft.com/en-us/aspnet/core/)
-[![Entity Framework](https://img.shields.io/badge/Entity%20Framework-Core-green.svg)](https://docs.microsoft.com/en-us/ef/)
-[![SQL Server](https://img.shields.io/badge/SQL%20Server-Database-red.svg)](https://www.microsoft.com/en-us/sql-server)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Build Status](https://img.shields.io/badge/Build-Passing-brightgreen.svg)](https://github.com/yourusername/Online-Images-Hub)
-[![Stars](https://img.shields.io/github/stars/yourusername/Online-Images-Hub?style=social)](https://github.com/yourusername/Online-Images-Hub)
+**Jawad Ul Bahar | Full-Stack AI Developer | Python • React • AI Automation | SQL & MongoDB**
 
-### Professional Online Photo Printing System
+Online Images Hub is an ASP.NET Core MVC photo-printing store: customers register, upload JPEG photos, choose print sizes with live PKR pricing, pay by card or at the branch, and track every order. An admin panel manages orders, users, payment verification and print pricing. A built-in **AI Print Assistant** answers price, upload, payment and order-status questions instantly from the live pricing table and the signed-in customer's own orders — no external AI API, no API key, no running cost.
 
-Online-Images-Hub is a comprehensive web-based platform that enables users to upload, customize, and order high-quality printed photos online. Built with modern ASP.NET Core MVC architecture, it features secure payment processing, admin management, and a responsive user interface.
+> Identity note: the app was previously branded "MyImage Prints" in the UI while the repository was named Online-Images-Hub. The UI and this README now use one name — **Online Images Hub**. Suggested future rename (not done, to avoid breaking paths): rename the internal `e-project` folder / namespace / solution to `OnlineImagesHub`.
 
----
+## Screenshots
 
-## ✨ Features
+| Home + live pricing | AI Print Assistant | Order upload |
+| --- | --- | --- |
+| ![Home](docs/screenshots/01-home-pricing.png) | ![AI Print Assistant](docs/screenshots/02-ai-assistant.png) | ![Order upload](docs/screenshots/03-order-upload.png) |
 
-### 👤 User Features
-- **🔐 Secure Authentication**: User registration and login with strong password validation
-- **📸 Photo Upload**: Easy JPEG photo uploads with file validation
-- **📏 Custom Print Sizes**: Multiple print size options (4x6, 5x7, and more)
-- **🛒 Order Management**: Add multiple photos to cart with quantity selection
-- **💰 Automatic Pricing**: Real-time price calculation based on size and quantity
-- **💳 Secure Payments**: 
-  - Encrypted credit card processing using ASP.NET Data Protection
-  - Alternative branch payment option
-- **📦 Order Tracking**: View order history and current status
-- **🏠 Address Management**: Shipping address configuration
+| My Orders | Admin dashboard | Admin pricing |
+| --- | --- | --- |
+| ![My Orders](docs/screenshots/04-my-orders.png) | ![Admin dashboard](docs/screenshots/05-admin-dashboard.png) | ![Admin pricing](docs/screenshots/06-admin-pricing.png) |
 
-### 🛠️ Admin Features
-- **👨‍💼 Admin Dashboard**: Comprehensive admin panel for order management
-- **📊 Order Processing**: View, update, and manage customer orders
-- **⚙️ Price Management**: Configure print sizes and pricing
-- **👥 User Management**: Monitor and manage user accounts
-- **📈 Order Analytics**: Track order statuses and customer data
+Demo video: [docs/demo/online-images-hub-demo.mp4](docs/demo/online-images-hub-demo.mp4) — a slow, feature-by-feature walkthrough of the real running app.
 
----
+## Features
 
-## 🏗️ Technology Stack
+### Customers
+- Register / log in with hashed passwords (ASP.NET Core `PasswordHasher`), session-based auth
+- Upload multiple JPEG photos per order (`.jpg`/`.jpeg`, max 10 MB each), each with its own print size and quantity (1–100)
+- Live order total in PKR, recalculated and priced **on the server** from the pricing table — the browser total is never trusted
+- Payment by card or branch payment; only the card's **last 4 digits** are stored for verification — the full number and CVV are never saved
+- My Orders with status tracking (Pending → Paid → Processing → Shipped → Delivered), totals and photo previews
+- Profile: update email, change password, delete account
+- AI Print Assistant widget on every page (see below)
+
+### Admin
+- First-run admin setup: the first admin registers at `/Admins/Register`; after that, public admin registration closes and every admin page requires an admin session
+- Dashboard: users, orders, photos, revenue, recent users/orders
+- All orders with photos, line totals, status updates and payment verification (masked card only)
+- Print pricing CRUD (size + PKR price) with duplicate-size protection — changes instantly drive the home page, order form and assistant
+- User management (edit / delete)
+
+### AI Print Assistant
+- `Services/PrintAssistantService.cs` + `POST /Assistant/Ask` + floating widget (`Views/Shared/_AssistantWidget.cshtml`)
+- Honest design: this is a retrieval/rule-based assistant, not an LLM. It answers from real data — the live `PrintSizePrice` table and, when signed in, the customer's latest order — so prices and statuses are always correct, and it works offline with zero API cost.
+
+## Tech stack (exact versions)
 
 | Layer | Technology | Version |
-|-------|------------|---------|
-| **Frontend** | HTML5, CSS3, Bootstrap 5, JavaScript, jQuery | Latest |
-| **Backend** | ASP.NET Core MVC | 8.0 |
-| **Database** | SQL Server with Entity Framework Core | 9.0 |
-| **Security** | ASP.NET Data Protection, Password Hashing | Built-in |
-| **Authentication** | Session-based authentication | Custom |
-| **File Handling** | IFormFile with validation | Built-in |
+| --- | --- | --- |
+| Runtime / SDK | .NET (ASP.NET Core MVC) | SDK 8.0.428 verified (target `net8.0`) |
+| ORM | Entity Framework Core | 9.0.7 |
+| Database (default) | SQLite via `Microsoft.EntityFrameworkCore.Sqlite` | 9.0.7 |
+| Database (optional) | SQL Server via `Microsoft.EntityFrameworkCore.SqlServer` | 9.0.7 |
+| Frontend | Razor views, Bootstrap 5, jQuery, BootstrapMade / SB Admin 2 templates | as vendored in `wwwroot` |
+| Auth | Session + `PasswordHasher<T>` | built into ASP.NET Core 8 |
 
----
+Seed pricing: 4x6 = PKR 10.00, 5x7 = PKR 15.00, 8x10 = PKR 25.00 (editable in the admin panel).
 
-## 🚀 Quick Start
+## How to run
 
-### Prerequisites
-- [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
-- [SQL Server](https://www.microsoft.com/en-us/sql-server/sql-server-downloads) or [SQL Server Express](https://www.microsoft.com/en-us/sql-server/sql-server-downloads)
-- [Visual Studio 2022](https://visualstudio.microsoft.com/downloads/) or [Visual Studio Code](https://code.visualstudio.com/)
+### Easiest (Windows): double-click `run.bat`
+1. Install the **.NET SDK 8.0** from <https://dotnet.microsoft.com/download/dotnet/8.0> (only this is needed — no SQL Server, no Visual Studio).
+2. Double-click **`run.bat`** in the repository root.
+3. Open <http://localhost:5080>.
+4. First run automatically creates the local SQLite database (`e-project/online-images-hub.db`) and seeds print pricing.
+5. Create your account at **Register**, place a test order, then create the first admin at <http://localhost:5080/Admins/Register> and sign in at `/Admins/Login`.
+6. Stop the app with `Ctrl+C` in the run window.
 
-### Installation
+### Manual (any OS)
+```bash
+dotnet --version            # must show 8.0.x
+dotnet run --project e-project/e-project.csproj --urls http://localhost:5080
+```
+Then open <http://localhost:5080>. NuGet restore happens automatically on first run (internet needed once).
 
-1. **Clone the repository**
+### Optional: SQL Server instead of SQLite
+1. Install SQL Server / LocalDB.
+2. In `e-project/appsettings.json` set `"Database": { "Provider": "SqlServer" }` and update `ConnectionStrings:AppDbContext`.
+3. Apply the included EF Core migrations:
    ```bash
-   git clone https://github.com/yourusername/Online-Images-Hub.git
-   cd Online-Images-Hub
+   dotnet tool install --global dotnet-ef --version 9.0.7
+   dotnet ef database update --project e-project/e-project.csproj
    ```
+4. Run as above.
 
-2. **Configure the database**
-   - Update the connection string in `appsettings.json`:
-   ```json
-   {
-     "ConnectionStrings": {
-       "AppDbContext": "Server=(localdb)\\mssqllocaldb;Database=OnlineImagesHubDb;Trusted_Connection=true;MultipleActiveResultSets=true"
-     }
-   }
-   ```
+### Optional: order-confirmation email
+Email is off by default and the app runs fine without it. To enable it, set the `Smtp` section in `appsettings.json` (or environment variables such as `Smtp__Password`) with your own mail server credentials. **Never commit real credentials** — keep them in environment variables / user-secrets.
 
-3. **Run database migrations**
-   ```bash
-   dotnet ef database update
-   ```
-
-4. **Build and run the application**
-   ```bash
-   dotnet build
-   dotnet run
-   ```
-
-5. **Access the application**
-   - Navigate to `https://localhost:5001` in your browser
-   - Register a new user account or use admin credentials
-
----
-
-## 📖 Usage Examples
-
-### For Users
-
-1. **Register & Login**
-   ```csharp
-   // Navigate to /Users/Register
-   // Fill in: Full Name, Email, Password, Confirm Password
-   ```
-
-2. **Upload Photos**
-   ```csharp
-   // Navigate to /Orders/Create
-   // Upload JPEG files (max size validation included)
-   // Select print sizes and quantities
-   ```
-
-3. **Place Order**
-   ```csharp
-   // Choose payment method (Credit Card or Branch Payment)
-   // Enter shipping address
-   // Complete secure checkout
-   ```
-
-### For Administrators
-
-1. **Access Admin Panel**
-   ```csharp
-   // Navigate to /Admins/Login
-   // Use admin credentials
-   ```
-
-2. **Manage Orders**
-   ```csharp
-   // View all orders in /Admins/Orders
-   // Update order status (Pending, Processing, Shipped, Delivered)
-   ```
-
-3. **Configure Pricing**
-   ```csharp
-   // Manage print sizes and prices
-   // Update pricing in real-time
-   ```
-
----
-
-## 🏛️ Project Structure
+## Project structure
 
 ```
 Online-Images-Hub/
-├── Controllers/
-│   ├── HomeController.cs          # Landing page and navigation
-│   ├── UsersController.cs         # User registration, login, profile
-│   ├── OrdersController.cs        # Order creation and management
-│   └── AdminsController.cs        # Admin panel functionality
-├── Models/
-│   ├── User.cs                    # User entity with validation
-│   ├── Order.cs                   # Order entity with relationships
-│   ├── PhotoOrderItem.cs          # Individual photo order items
-│   ├── PrintSizePrice.cs          # Print size and pricing configuration
-│   └── Admin.cs                   # Admin user entity
-├── Services/
-│   └── CreditCardProtector.cs     # Credit card encryption service
-├── Views/
-│   ├── Home/                      # Landing page views
-│   ├── Users/                     # User authentication views
-│   ├── Orders/                    # Order management views
-│   └── Admins/                    # Admin panel views
-├── Data/
-│   └── AppDbContext.cs            # Entity Framework context
-└── wwwroot/
-    └── MyImages/                  # Static assets and uploads
+├── run.bat                          # one-click local run (Windows)
+├── e-project.sln
+└── e-project/
+    ├── Controllers/                 # Home, Users, Orders, Admins, Assistant
+    ├── Models/                      # User, Admin, Order, PhotoOrderItem, PrintSizePrice
+    ├── ViewModels/
+    ├── Services/                    # PrintAssistantService, OrderEmailService
+    ├── Data/AppDbContext.cs
+    ├── Migrations/                  # EF Core migrations (SQL Server mode)
+    ├── Views/                       # Home, Users, Orders, Admins, Shared (+ assistant widget)
+    └── wwwroot/                     # template assets; uploads/ holds customer photos (git-ignored)
 ```
 
----
+## Security notes
+- Passwords are hashed; card numbers/CVVs are never stored (last 4 digits only).
+- Admin pages and all state-changing POSTs are protected (admin session + antiforgery tokens).
+- Uploads are validated server-side (JPEG type/extension, 10 MB limit, size must exist in pricing, quantity range) and stored under generated file names.
+- No secrets are committed: connection strings are local placeholders and SMTP credentials must come from configuration/environment. If any credential was ever committed in an older version, rotate it — removing it from the latest code does not remove it from git history.
+- This is a portfolio/demo-grade store, not a PCI-compliant payment system: real card payments should go through a payment gateway (e.g. Stripe) instead of collecting card details directly.
 
-## 🔒 Security Features
+## Author
 
-- **Password Security**: Strong password requirements with hashing
-- **Credit Card Encryption**: AES encryption using ASP.NET Data Protection
-- **Input Validation**: Comprehensive server-side validation
-- **Session Management**: Secure session-based authentication
-- **File Upload Security**: File type and size validation
-- **SQL Injection Protection**: Entity Framework parameterized queries
-
----
-
-## 🧪 Testing
-
-```bash
-# Run the application in development mode
-dotnet run --environment Development
-
-# Run with specific configuration
-dotnet run --configuration Release
-```
-
-### Test Scenarios
-- User registration and login
-- Photo upload with various file types
-- Order creation with different payment methods
-- Admin order management
-- Price calculation accuracy
-
----
-
-## 🤝 Contributing
-
-We welcome contributions to PhotoPrintHub! Please follow these guidelines:
-
-### Getting Started
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/amazing-feature`
-3. Make your changes and add tests if applicable
-4. Commit your changes: `git commit -m 'Add amazing feature'`
-5. Push to the branch: `git push origin feature/amazing-feature`
-6. Open a Pull Request
-
-### Code Standards
-- Follow C# coding conventions
-- Add XML documentation for public methods
-- Include unit tests for new features
-- Ensure all tests pass before submitting PR
-
-### Issue Reporting
-- Use the issue tracker for bug reports and feature requests
-- Provide detailed reproduction steps for bugs
-- Include screenshots for UI-related issues
-
----
-
-## 📝 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-## 👥 Authors
-
-- **Jawad ul bahar** - *Web Apps Developer* - [GitHub](https://github.com/Jawad-Ul-Bahar)
-
----
-
-## 🙏 Acknowledgments
-
-- ASP.NET Core team for the excellent framework
-- Bootstrap team for the responsive UI components
-- Entity Framework team for the ORM capabilities
-- All contributors who help improve this project
-
----
-
-## 📞 Support
-
-If you have any questions or need help:
-
-- 📧 Email: jawadulbahar@gmail.com.com
-- 🐛 Issues: [GitHub Issues](https://github.com/Jawad-Ul-Bahar/Online-Images-Hub/issues)
-- 📖 Documentation: [Wiki](https://github.com/Jawad-Ul-Bahar/Online-Images-Hub/wiki)
-
----
-
-<div align="center">
-
-**⭐ Star this repository if you found it helpful!**
-
-Made with ❤️ using ASP.NET Core
-
-</div>
+**Jawad Ul Bahar | Full-Stack AI Developer | Python • React • AI Automation | SQL & MongoDB**
+GitHub: <https://github.com/Jawad-Ul-Bahar>

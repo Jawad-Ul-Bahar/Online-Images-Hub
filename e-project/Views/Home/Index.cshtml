@@ -1,60 +1,46 @@
-﻿@{
+@{
     ViewData["Title"] = "Home Page";
 }
 
 <main class="main">
 
     <!-- Hero Section -->
-    <section id="hero" class="hero section dark-background">
-
-        <div id="hero-carousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="5000">
-
-            <div class="carousel-item active">
-                <img src="~/MyImages/assets/img/hero-carousel/hero-carousel-1.jpg" alt="">
-                <div class="carousel-container">
-                    <div>
-                        <p>High-Quality Prints</p>
-                        <h2>Print Your Memories</h2>
-                        <a href="prints.html" class="btn-get-started">Order Now</a>
+    <section id="hero" class="section" style="background:linear-gradient(135deg,#06231f 0%,#0f766e 55%,#2eca6a 130%);color:#fff;padding:150px 0 90px;">
+        <div class="container" data-aos="fade-up">
+            <div class="row align-items-center gy-4">
+                <div class="col-lg-7">
+                    <p class="text-uppercase fw-bold" style="letter-spacing:2px;opacity:.85">Online Images Hub</p>
+                    <h2 class="display-4 fw-bold" style="color:#fff">Print Your Memories</h2>
+                    <p class="lead">Upload JPEG photos, choose 4x6, 5x7, 8x10 and more with live PKR pricing, pay by card or at the branch, and track your prints from Pending to Delivered.</p>
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <a asp-controller="Orders" asp-action="Create" class="btn btn-light btn-lg rounded-pill px-4 fw-bold">Order Prints</a>
+                        <a href="#pricing" class="btn btn-outline-light btn-lg rounded-pill px-4">See Prices</a>
                     </div>
                 </div>
-            </div><!-- End Carousel Item -->
-
-            <div class="carousel-item">
-                <img src="~/MyImages/assets/img/hero-carousel/hero-carousel-2.jpg" alt="">
-                <div class="carousel-container">
-                    <div>
-                        <p>Custom Sizes</p>
-                        <h2>Personalized Photo Prints</h2>
-                        <a href="prints.html" class="btn-get-started">Start Uploading</a>
+                <div class="col-lg-5">
+                    <div class="row g-3">
+                        @foreach (var price in (ViewBag.Prices as List<e_project.Models.PrintSizePrice> ?? new List<e_project.Models.PrintSizePrice>()))
+                        {
+                            <div class="col-6">
+                                <div class="rounded-4 p-3 text-center" style="background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35)">
+                                    <div class="fs-3 fw-bold">@price.Size</div>
+                                    <div>PKR @price.Price.ToString("0.00")</div>
+                                    <small style="opacity:.85">per print</small>
+                                </div>
+                            </div>
+                        }
+                        <div class="col-6">
+                            <div class="rounded-4 p-3 text-center" style="background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35)">
+                                <div class="fs-3 fw-bold">AI</div>
+                                <div>Print Assistant</div>
+                                <small style="opacity:.85">instant answers</small>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div><!-- End Carousel Item -->
-
-            <div class="carousel-item">
-                <img src="~/MyImages/assets/img/hero-carousel/hero-carousel-3.jpg" alt="">
-                <div class="carousel-container">
-                    <div>
-                        <p>Fast Delivery</p>
-                        <h2>Secure and Reliable</h2>
-                        <a href="prints.html" class="btn-get-started">Get Started</a>
-                    </div>
-                </div>
-            </div><!-- End Carousel Item -->
-
-            <a class="carousel-control-prev" href="#hero-carousel" role="button" data-bs-slide="prev">
-                <span class="carousel-control-prev-icon bi bi-chevron-left" aria-hidden="true"></span>
-            </a>
-
-            <a class="carousel-control-next" href="#hero-carousel" role="button" data-bs-slide="next">
-                <span class="carousel-control-next-icon bi bi-chevron-right" aria-hidden="true"></span>
-            </a>
-
-            <ol class="carousel-indicators"></ol>
-
+            </div>
         </div>
-
-    </section><!-- /Hero Section -->
+    </section>
     <!-- Services Section -->
     <section id="services" class="services section">
 
@@ -98,9 +84,8 @@
                             <i class="bi bi-credit-card"></i>
                         </div>
                         
-                            <h3>Secure Payment</h3>
-                        
-                        <p>Pay securely with encrypted credit card transactions.</p>
+                            <h3>Flexible Payment</h3>
+                        <p>Pay by card (only the last 4 digits are kept for verification) or choose branch payment.</p>
                     </div>
                 </div><!-- End Service Item -->
 
@@ -110,9 +95,9 @@
                             <i class="bi bi-truck"></i>
                         </div>
                        
-                            <h3>Fast Shipping</h3>
+                            <h3>Order Tracking</h3>
                         
-                        <p>Get your prints delivered quickly to your doorstep.</p>
+                        <p>Follow every order from Pending to Delivered on your My Orders page.</p>
                     </div>
                 </div><!-- End Service Item -->
 
@@ -134,9 +119,9 @@
                             <i class="bi bi-headset"></i>
                         </div>
                        
-                            <h3>Customer Support</h3>
+                            <h3>AI Print Assistant</h3>
                         
-                        <p>Our team is here to assist you with any questions or issues.</p>
+                        <p>Instant answers on prices, sizes, uploading and order status — try the assistant at the bottom-right.</p>
                     </div>
                 </div><!-- End Service Item -->
 
@@ -148,131 +133,35 @@
     <!-- /Services Section -->
    
     
-    <!-- Testimonials Section -->
-    <section id="testimonials" class="testimonials section">
-
-        <!-- Section Title -->
+<!-- Pricing Section (live from the pricing table) -->
+    <section id="pricing" class="services section">
         <div class="container section-title" data-aos="fade-up">
-            <h2>Testimonials</h2>
-            <p>Hear from our satisfied customers about their experience with MyImage Prints.</p>
-        </div><!-- End Section Title -->
-
-        <div class="container" data-aos="fade-up" data-aos-delay="100">
-
-            <div class="swiper init-swiper">
-                <script type="application/json" class="swiper-config">
-                    {
-                      "loop": true,
-                      "speed": 600,
-                      "autoplay": {
-                        "delay": 5000
-                      },
-                      "slidesPerView": "auto",
-                      "pagination": {
-                        "el": ".swiper-pagination",
-                        "type": "bullets",
-                        "clickable": true
-                      },
-                      "breakpoints": {
-                        "320": {
-                          "slidesPerView": 1,
-                          "spaceBetween": 40
-                        },
-                        "1200": {
-                          "slidesPerView": 3,
-                          "spaceBetween": 1
-                        }
-                      }
-                    }
-                </script>
-                <div class="swiper-wrapper">
-
-                    <div class="swiper-slide">
-                        <div class="testimonial-item">
-                            <div class="stars">
-                                <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
-                            </div>
-                            <p>
-                                My photos turned out amazing! The quality is top-notch, and the process was so easy.
-                            </p>
-                            <div class="profile mt-auto">
-                                <img src="~/MyImages/assets/img/testimonials/testimonials-1.jpg" class="testimonial-img" alt="">
-                                <h3>Saul Goodman</h3>
-                                <h4>Photographer</h4>
-                            </div>
-                        </div>
-                    </div><!-- End testimonial item -->
-
-                    <div class="swiper-slide">
-                        <div class="testimonial-item">
-                            <div class="stars">
-                                <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
-                            </div>
-                            <p>
-                                Fast delivery and excellent customer service. I’ll definitely order again!
-                            </p>
-                            <div class="profile mt-auto">
-                                <img src="~/MyImages/assets/img/testimonials/testimonials-2.jpg" class="testimonial-img" alt="">
-                                <h3>Sara Wilson</h3>
-                                <h4>Designer</h4>
-                            </div>
-                        </div>
-                    </div><!-- End testimonial item -->
-
-                    <div class="swiper-slide">
-                        <div class="testimonial-item">
-                            <div class="stars">
-                                <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
-                            </div>
-                            <p>
-                                The print sizes were perfect, and the website was super easy to use.
-                            </p>
-                            <div class="profile mt-auto">
-                                <img src="~/MyImages/assets/img/testimonials/testimonials-3.jpg" class="testimonial-img" alt="">
-                                <h3>Jena Karlis</h3>
-                                <h4>Store Owner</h4>
-                            </div>
-                        </div>
-                    </div><!-- End testimonial item -->
-
-                    <div class="swiper-slide">
-                        <div class="testimonial-item">
-                            <div class="stars">
-                                <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
-                            </div>
-                            <p>
-                                I love how secure the payment process was. My prints arrived in perfect condition!
-                            </p>
-                            <div class="profile mt-auto">
-                                <img src="~/MyImages/assets/img/testimonials/testimonials-4.jpg" class="testimonial-img" alt="">
-                                <h3>Matt Brandon</h3>
-                                <h4>Freelancer</h4>
-                            </div>
-                        </div>
-                    </div><!-- End testimonial item -->
-
-                    <div class="swiper-slide">
-                        <div class="testimonial-item">
-                            <div class="stars">
-                                <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
-                            </div>
-                            <p>
-                                MyImage Prints made it so simple to turn my photos into beautiful prints.
-                            </p>
-                            <div class="profile mt-auto">
-                                <img src="~/MyImages/assets/img/testimonials/testimonials-5.jpg" class="testimonial-img" alt="">
-                                <h3>John Larson</h3>
-                                <h4>Entrepreneur</h4>
-                            </div>
-                        </div>
-                    </div><!-- End testimonial item -->
-
-                </div>
-                <div class="swiper-pagination"></div>
-            </div>
-
+            <h2>Print Sizes &amp; Prices</h2>
+            <p>Live pricing in PKR — the same prices the order form and AI Print Assistant use.</p>
         </div>
-
-    </section><!-- /Testimonials Section -->
+        <div class="container">
+            <div class="row gy-4 justify-content-center">
+                @foreach (var price in (ViewBag.Prices as List<e_project.Models.PrintSizePrice> ?? new List<e_project.Models.PrintSizePrice>()))
+                {
+                    <div class="col-lg-3 col-md-6" data-aos="fade-up">
+                        <div class="service-item position-relative text-center">
+                            <div class="icon"><i class="bi bi-aspect-ratio"></i></div>
+                            <h3>@price.Size</h3>
+                            <p class="fs-4 fw-bold">PKR @price.Price.ToString("0.00")</p>
+                            <p>per print</p>
+                            <a asp-controller="Orders" asp-action="Create" class="btn btn-success rounded-pill px-4">Order @price.Size</a>
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="row gy-4 mt-4 text-center">
+                <div class="col-md-3"><h4>1. Upload</h4><p>JPEG photos, up to 10 MB each.</p></div>
+                <div class="col-md-3"><h4>2. Choose</h4><p>Size and quantity per photo, live total.</p></div>
+                <div class="col-md-3"><h4>3. Pay</h4><p>Card verification or branch payment.</p></div>
+                <div class="col-md-3"><h4>4. Track</h4><p>Pending to Delivered under My Orders.</p></div>
+            </div>
+        </div>
+    </section>
+    <!-- /Pricing Section -->
 
 </main>

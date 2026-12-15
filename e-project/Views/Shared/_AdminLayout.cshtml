@@ -1,4 +1,4 @@
-﻿@using e_project.Models
+@using e_project.Models
 @{
     Layout = null;
     var adminEmail = Context.Session.GetString("AdminEmail");
@@ -28,10 +28,10 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="">
+    <meta name="description" content="Online Images Hub admin panel">
     <meta name="author" content="">
 
-    <title>Dashboard</title>
+    <title>@(ViewData["Title"] ?? "Dashboard") | Online Images Hub Admin</title>
     <!-- Google Fonts (optional) -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 
@@ -58,7 +58,7 @@
                 <div class="sidebar-brand-icon rotate-n-15">
                     <i class="fas fa-image"></i>
                 </div>
-                <div class="sidebar-brand-text mx-3">MyImage Admin</div>
+                <div class="sidebar-brand-text mx-2" style="font-size:.82rem;line-height:1.25">Online Images Hub Admin</div>
             </a>
 
             <hr class="sidebar-divider my-0">
@@ -127,7 +127,7 @@
             <!-- Footer -->
             <footer class="sticky-footer bg-white">
                 <div class="container my-auto text-center">
-                    <span>&copy; @DateTime.Now.Year MyImage Admin Panel</span>
+                    <span>&copy; @DateTime.Now.Year Online Images Hub Admin Panel</span>
                 </div>
             </footer>
         </div>

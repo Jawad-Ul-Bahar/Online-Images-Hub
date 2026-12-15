@@ -1,0 +1,17 @@
+# Build output
+bin/
+obj/
+.vs/
+*.user
+
+# Local databases and uploads (customer photos must never be committed)
+*.db
+*.db-shm
+*.db-wal
+e-project/wwwroot/uploads/orders/
+e-project/wwwroot/uploads/*.jpg
+e-project/wwwroot/uploads/*.jpeg
+
+# Local secrets / environment
+.env
+appsettings.Local.json

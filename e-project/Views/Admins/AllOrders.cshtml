@@ -6,6 +6,14 @@
 }
 
 <h2 class="mb-4">📦 All Orders</h2>
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success">@TempData["Message"]</div>
+}
+@if (!Model.Any())
+{
+    <div class="alert alert-info">No orders yet. New customer orders will appear here.</div>
+}
 
 @foreach (var order in Model)
 {
@@ -22,6 +30,7 @@
                 <p><strong>Payment Method:</strong> @order.PaymentMethod</p>
                 <p><strong>Shipping Address:</strong> @order.ShippingAddress</p>
                 <p><strong>Date:</strong> @order.OrderDate.ToString("dd MMM yyyy")</p>
+                <p><strong>Total:</strong> PKR @order.TotalAmount.ToString("0.00")</p>
             </div>
 
             <h5 class="mb-3">🖼️ Photos</h5>
@@ -31,6 +40,7 @@
                         <th>Photo</th>
                         <th>Print Size</th>
                         <th>Quantity</th>
+                        <th>Line Total</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -46,6 +56,7 @@
                             </td>
                             <td>@item.PrintSize</td>
                             <td>@item.Quantity</td>
+                            <td>PKR @item.TotalPrice.ToString("0.00")</td>
                         </tr>
                     }
                 </tbody>
@@ -61,8 +72,10 @@
                 </div>
                 <div class="col-auto">
                     <select id="newStatus-@order.OrderId" name="newStatus" class="form-select">
-                        <option value="Pending" selected="@(order.Status == "Pending" ? "selected" : null)">Pending</option>
-                        <option value="Delivered" selected="@(order.Status == "Delivered" ? "selected" : null)">Delivered</option>
+                        @foreach (var status in new[] { "Pending", "Paid", "Processing", "Shipped", "Delivered", "Cancelled" })
+                        {
+                            <option value="@status" selected="@(order.Status == status ? "selected" : null)">@status</option>
+                        }
                     </select>
                 </div>
 
@@ -79,3 +92,18 @@
         </div>
     </div>
 }
+
+<div class="modal fade" id="photoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-transparent border-0">
+            <img id="modalImage" class="img-fluid rounded shadow" alt="Customer photo" />
+        </div>
+    </div>
+</div>
+<script>
+    function showModal(src) {
+        document.getElementById('modalImage').src = src;
+        if (window.bootstrap && bootstrap.Modal) { new bootstrap.Modal(document.getElementById('photoModal')).show(); }
+        else if (window.jQuery) { jQuery('#photoModal').modal('show'); }
+    }
+</script>

@@ -1,21 +1,37 @@
-﻿@model e_project.Models.Order
+@model e_project.Models.Order
 @{
     ViewData["Title"] = "Verify Payment";
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
 }
 
-<h3>🔐 Verify Payment - Order #@Model.Id</h3>
+<h3>Verify Payment — Order #@Model.Id</h3>
 
-<p><strong>User:</strong> @Model.User.Email</p>
-<p><strong>Total Price:</strong> @Model.TotalAmount</p>
-<p><strong>Payment Method:</strong> @Model.PaymentMethod</p>
-
-@if (Model.PaymentMethod?.ToLower() == "creditcard")
-{
-    <p><strong>Decrypted Credit Card:</strong> <span class="text-danger">@ViewBag.DecryptedCard</span></p>
-
-    <form asp-action="ConfirmPayment" asp-controller="Admins" method="post">
-        <input type="hidden" name="Id" value="@Model.Id" />
-        <button type="submit" class="btn btn-success">✅ Confirm Payment</button>
-    </form>
-}
+<div class="card shadow-sm" style="max-width:640px">
+    <div class="card-body">
+        <p><strong>Customer:</strong> @Model.User.Email</p>
+        <p><strong>Total:</strong> PKR @Model.TotalAmount.ToString("0.00")</p>
+        <p><strong>Payment method:</strong> @Model.PaymentMethod</p>
+        <p><strong>Current status:</strong> @Model.Status</p>
+        @if (Model.PaymentMethod == "CreditCard")
+        {
+            <p><strong>Card:</strong> @ViewBag.MaskedCard</p>
+            <p class="text-muted small">Only the last 4 digits are stored. The full card number and CVV are never saved or shown.</p>
+        }
+        else
+        {
+            <p class="text-muted">Branch payment: confirm once the customer has paid at the branch.</p>
+        }
+        @if (Model.Status != "Paid")
+        {
+            <form asp-action="ConfirmPayment" asp-controller="Admins" method="post">
+                <input type="hidden" name="Id" value="@Model.Id" />
+                <button type="submit" class="btn btn-success">Confirm Payment</button>
+                <a asp-action="AllOrders" class="btn btn-secondary">Back to Orders</a>
+            </form>
+        }
+        else
+        {
+            <div class="alert alert-success mb-0">This order is already marked Paid.</div>
+        }
+    </div>
+</div>

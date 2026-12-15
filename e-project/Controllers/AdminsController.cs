@@ -1,240 +1,124 @@
-﻿using e_project.Models;
+using e_project.Models;
 using e_project.Services;
 using e_project.ViewModels;
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Linq;
-using System.Net;
-using System.Net.Mail;
-using System.Threading.Tasks;
 
 namespace e_project.Controllers
 {
     public class AdminsController : Controller
     {
+        private static readonly string[] OrderStatuses =
+            { "Pending", "Paid", "Processing", "Shipped", "Delivered", "Cancelled" };
+
         private readonly AppDbContext _context;
         private readonly IPasswordHasher<Admin> _passwordHasher;
-        private readonly CreditCardProtector _creditCardProtector;
-        private readonly IWebHostEnvironment _env;
+        private readonly OrderEmailService _email;
 
-
-        public AdminsController(AppDbContext context, IPasswordHasher<Admin> passwordHasher, CreditCardProtector creditCardProtector, IWebHostEnvironment env)
+        public AdminsController(AppDbContext context, IPasswordHasher<Admin> passwordHasher, OrderEmailService email)
         {
             _context = context;
             _passwordHasher = passwordHasher;
-            _creditCardProtector = creditCardProtector;
-            _env = env;
+            _email = email;
         }
 
-        // GET: Admins
-        public async Task<IActionResult> Index()
+        private bool IsAdmin => !string.IsNullOrEmpty(HttpContext.Session.GetString("AdminEmail"));
+        private IActionResult? Guard() => IsAdmin ? null : RedirectToAction("Login");
+        private static string Normalize(string? email) => (email ?? string.Empty).Trim().ToLowerInvariant();
+
+        // ---------- Auth ----------
+        public async Task<IActionResult> Register()
         {
-            var totalUsers = await _context.User.CountAsync();
-            var totalOrders = await _context.Order.CountAsync();
-            var totalPhotos = await _context.PhotoOrderItem.CountAsync();
-            var totalRevenue = await _context.Order.SumAsync(o => (decimal?)o.TotalAmount) ?? 0;
-
-            var recentUsers = await _context.User
-                .OrderByDescending(u => u.Id)
-                .Take(5)
-                .ToListAsync();
-
-            var recentOrders = await _context.Order
-                .OrderByDescending(o => o.OrderDate)
-                .Take(5)
-                .Include(o => o.User)
-                .ToListAsync();
-
-            ViewBag.TotalUsers = totalUsers;
-            ViewBag.TotalOrders = totalOrders;
-            ViewBag.TotalPhotos = totalPhotos;
-            ViewBag.TotalRevenue = totalRevenue;
-            ViewBag.RecentUsers = recentUsers;
-            ViewBag.RecentOrders = recentOrders;
-
+            // First-run bootstrap only: once an admin exists, registration
+            // requires an already signed-in admin.
+            if (await _context.Admins.AnyAsync() && !IsAdmin) return RedirectToAction("Login");
+            ViewBag.FirstAdmin = !await _context.Admins.AnyAsync();
             return View();
         }
 
-
-        // GET: Admins/Details/5
-        public async Task<IActionResult> Details(int? id)
-        {
-            if (id == null) return NotFound();
-
-            var admin = await _context.Admins.FirstOrDefaultAsync(m => m.Id == id);
-            if (admin == null) return NotFound();
-
-            return View(admin);
-        }
-
-        // GET: Admins/Create
-        public IActionResult Create() => View();
-
-        // POST: Admins/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,FullName,Email,Password,Role")] Admin admin)
-        {
-            if (ModelState.IsValid)
-            {
-                // Hash password before saving
-                admin.Password = _passwordHasher.HashPassword(admin, admin.Password);
-
-                _context.Add(admin);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
-            }
-            return View(admin);
-        }
-
-        // GET: Admins/Edit/5
-        public async Task<IActionResult> Edit(int? id)
-        {
-            if (id == null) return NotFound();
-
-            var admin = await _context.Admins.FindAsync(id);
-            if (admin == null) return NotFound();
-
-            return View(admin);
-        }
-
-        // POST: Admins/Edit/5
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,FullName,Email,Role")] Admin updatedAdmin, string newPassword)
-        {
-            if (id != updatedAdmin.Id) return NotFound();
-
-            var existingAdmin = await _context.Admins.FindAsync(id);
-            if (existingAdmin == null) return NotFound();
-
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    existingAdmin.FullName = updatedAdmin.FullName;
-                    existingAdmin.Email = updatedAdmin.Email;
-                    existingAdmin.Role = updatedAdmin.Role;
-
-                    if (!string.IsNullOrWhiteSpace(newPassword))
-                    {
-                        existingAdmin.Password = _passwordHasher.HashPassword(existingAdmin, newPassword);
-                    }
-
-                    _context.Update(existingAdmin);
-                    await _context.SaveChangesAsync();
-                    return RedirectToAction(nameof(Index));
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!AdminExists(updatedAdmin.Id)) return NotFound();
-                    else throw;
-                }
-            }
-            return View(updatedAdmin);
-        }
-
-        // GET: Admins/Delete/5
-        public async Task<IActionResult> Delete(int? id)
-        {
-            if (id == null) return NotFound();
-
-            var admin = await _context.Admins.FirstOrDefaultAsync(m => m.Id == id);
-            if (admin == null) return NotFound();
-
-            return View(admin);
-        }
-
-        // POST: Admins/Delete/5
-        [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
-        {
-            var admin = await _context.Admins.FindAsync(id);
-            if (admin != null)
-            {
-                _context.Admins.Remove(admin);
-                await _context.SaveChangesAsync();
-            }
-            return RedirectToAction(nameof(Index));
-        }
-
-        private bool AdminExists(int id) => _context.Admins.Any(e => e.Id == id);
-
-        // GET: Register
-        public IActionResult Register() => View();
-
-        // POST: Register
-        [HttpPost]
         public async Task<IActionResult> Register(Admin admin)
         {
+            if (await _context.Admins.AnyAsync() && !IsAdmin) return RedirectToAction("Login");
+
+            admin.Email = Normalize(admin.Email);
+            admin.FullName = (admin.FullName ?? string.Empty).Trim();
+            admin.Role = "Admin";
+            ViewBag.FirstAdmin = !await _context.Admins.AnyAsync();
+
             if (ModelState.IsValid)
             {
-                var existingAdmin = await _context.Admins.FirstOrDefaultAsync(a => a.Email == admin.Email);
-                if (existingAdmin != null)
+                if (await _context.Admins.AnyAsync(a => a.Email == admin.Email))
                 {
                     ModelState.AddModelError("Email", "Email already exists.");
                     return View(admin);
                 }
-
-                // Hash the password
                 admin.Password = _passwordHasher.HashPassword(admin, admin.Password);
-
                 _context.Admins.Add(admin);
                 await _context.SaveChangesAsync();
-
-                HttpContext.Session.SetString("AdminEmail", admin.Email);
-                HttpContext.Session.SetString("AdminRole", admin.Role);
-
-                return RedirectToAction("Login", "Admins");
+                TempData["Message"] = "Admin account created. Please log in.";
+                return RedirectToAction("Login");
             }
-
             return View(admin);
         }
 
-        // GET: Login
-        public IActionResult Login() => View();
+        public IActionResult Login() => View(new Admin { FullName = "", Email = "", Password = "" });
 
-        // POST: Login
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(string email, string password)
         {
-            var admin = await _context.Admins.FirstOrDefaultAsync(a => a.Email == email);
-            if (admin != null)
+            var normalized = Normalize(email);
+            var admin = await _context.Admins.FirstOrDefaultAsync(a => a.Email == normalized);
+            if (admin != null && !string.IsNullOrEmpty(password) &&
+                _passwordHasher.VerifyHashedPassword(admin, admin.Password, password) != PasswordVerificationResult.Failed)
             {
-                var result = _passwordHasher.VerifyHashedPassword(admin, admin.Password, password);
-                if (result == PasswordVerificationResult.Success)
-                {
-                    HttpContext.Session.SetString("AdminEmail", admin.Email);
-                    HttpContext.Session.SetString("AdminRole", admin.Role);
-                    return RedirectToAction("Index", "Admins");
-                }
+                HttpContext.Session.SetString("AdminEmail", admin.Email);
+                HttpContext.Session.SetString("AdminRole", admin.Role);
+                return RedirectToAction("Index");
             }
-
-            ViewBag.Error = "Invalid credentials";
-            return View();
+            ViewBag.Error = "Invalid email or password.";
+            return View(new Admin { FullName = "", Email = normalized, Password = "" });
         }
 
-        // POST: Logout
-        [HttpGet]
         public IActionResult Logout()
         {
             HttpContext.Session.Clear();
-            return RedirectToAction("Login", "Admins");
+            return RedirectToAction("Login");
         }
 
-        // GET: Admins/AllOrders
+        // ---------- Dashboard ----------
+        public async Task<IActionResult> Index()
+        {
+            if (Guard() is { } guard) return guard;
+
+            ViewBag.TotalUsers = await _context.User.CountAsync();
+            ViewBag.TotalOrders = await _context.Order.CountAsync();
+            ViewBag.TotalPhotos = await _context.PhotoOrderItem.CountAsync();
+            // Sum in memory: SQLite cannot aggregate decimal columns server-side.
+            ViewBag.TotalRevenue = (await _context.Order
+                .Where(o => o.Status != "Cancelled")
+                .Select(o => o.TotalAmount).ToListAsync()).Sum();
+            ViewBag.RecentUsers = await _context.User.OrderByDescending(u => u.Id).Take(5).ToListAsync();
+            ViewBag.RecentOrders = await _context.Order
+                .OrderByDescending(o => o.OrderDate).Take(5).Include(o => o.User).ToListAsync();
+            return View();
+        }
+
+        // ---------- Orders ----------
         public async Task<IActionResult> AllOrders()
         {
+            if (Guard() is { } guard) return guard;
+
             var orders = await _context.Order
                 .Include(o => o.PhotoOrderItems)
                 .Include(o => o.User)
+                .OrderByDescending(o => o.OrderDate)
                 .ToListAsync();
 
-            var viewModels = orders.Select(o => new AdminOrderViewModel
+            return View(orders.Select(o => new AdminOrderViewModel
             {
                 OrderId = o.Id,
                 UserEmail = o.User.Email,
@@ -242,255 +126,198 @@ namespace e_project.Controllers
                 ShippingAddress = o.ShippingAddress,
                 Status = o.Status,
                 OrderDate = o.OrderDate,
+                TotalAmount = o.TotalAmount,
                 PhotoOrderItems = o.PhotoOrderItems
-            }).ToList();
-
-            return View(viewModels);
+            }).ToList());
         }
+
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateOrderStatus(int orderId, string newStatus)
         {
-            var order = await _context.Order
-                .Include(o => o.PhotoOrderItems)
-                .FirstOrDefaultAsync(o => o.Id == orderId);
+            if (Guard() is { } guard) return guard;
+            if (!OrderStatuses.Contains(newStatus)) return BadRequest("Unknown order status.");
 
+            var order = await _context.Order.FirstOrDefaultAsync(o => o.Id == orderId);
             if (order == null) return NotFound();
 
             order.Status = newStatus;
             await _context.SaveChangesAsync();
-
-            // ✅ Delete photo files when order is shipped
-            if (newStatus == "Delivered")
-            {
-                var items = await _context.PhotoOrderItem
-                    .Where(i => i.OrderId == orderId)
-                    .ToListAsync();
-
-                foreach (var item in items)
-                {
-                    var fullPath = Path.Combine(
-                        _env.WebRootPath,
-                        item.PhotoFilePath.TrimStart('/').Replace("/", Path.DirectorySeparatorChar.ToString())
-                    );
-
-                    if (System.IO.File.Exists(fullPath))
-                    {
-                        System.IO.File.Delete(fullPath);
-                    }
-                }
-            }
-
+            TempData["Message"] = $"Order #{order.Id} marked as {newStatus}.";
             return RedirectToAction("AllOrders");
         }
 
-        // GET: Admins/ManagePrintSizes
-        public async Task<IActionResult> ManagePrintSizes()
+        public async Task<IActionResult> VerifyPayment(int orderId)
         {
-            var sizes = await _context.PrintSizePrice.ToListAsync();
-            return View(sizes);
+            if (Guard() is { } guard) return guard;
+
+            var order = await _context.Order.Include(o => o.User)
+                .FirstOrDefaultAsync(o => o.Id == orderId);
+            if (order == null) return NotFound();
+
+            // Only masked card details are ever shown. Full card numbers and
+            // CVVs are not stored by this application.
+            ViewBag.MaskedCard = string.IsNullOrEmpty(order.CreditCardNumber)
+                ? "No card on file (branch payment or legacy order)."
+                : order.CreditCardNumber.StartsWith("****")
+                    ? order.CreditCardNumber
+                    : "Card on file (legacy record — full number is not displayed).";
+            return View(order);
         }
 
-        // GET: Admins/CreatePrintSize
-        public IActionResult CreatePrintSize() => View();
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ConfirmPayment(int id)
+        {
+            if (Guard() is { } guard) return guard;
 
-        // POST: Admins/CreatePrintSize
+            var order = await _context.Order.Include(o => o.User)
+                .FirstOrDefaultAsync(o => o.Id == id);
+            if (order == null) return NotFound();
+
+            order.Status = "Paid";
+            await _context.SaveChangesAsync();
+
+            var sent = await _email.TrySendAsync(order.User.Email,
+                $"Online Images Hub — Order #{order.Id} payment confirmed",
+                $"<h3>Thank you for your payment!</h3>" +
+                $"<p>Your order <strong>#{order.Id}</strong> has been marked as <strong>Paid</strong>.</p>" +
+                $"<p>Total amount: <strong>PKR {order.TotalAmount:0.00}</strong></p>" +
+                $"<p>We will now process and deliver your photo prints.</p>" +
+                $"<p>Best regards,<br/>Online Images Hub</p>");
+
+            TempData["Message"] = sent
+                ? $"Order #{order.Id} marked Paid and the customer was emailed."
+                : $"Order #{order.Id} marked Paid. (Email skipped: SMTP is not configured.)";
+            return RedirectToAction("AllOrders");
+        }
+
+        // ---------- Pricing ----------
+        public async Task<IActionResult> ManagePrintSizes()
+        {
+            if (Guard() is { } guard) return guard;
+            return View((await _context.PrintSizePrice.ToListAsync()).OrderBy(p => p.Price).ToList());
+        }
+
+        public IActionResult CreatePrintSize()
+        {
+            if (Guard() is { } guard) return guard;
+            return View();
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CreatePrintSize(PrintSizePrice printSize)
         {
-            if (ModelState.IsValid)
-            {
-                _context.PrintSizePrice.Add(printSize);
-                await _context.SaveChangesAsync();
-                return RedirectToAction("ManagePrintSizes");
-            }
-            return View(printSize);
+            if (Guard() is { } guard) return guard;
+            printSize.Size = (printSize.Size ?? string.Empty).Trim();
+            if (ModelState.IsValid &&
+                await _context.PrintSizePrice.AnyAsync(p => p.Size == printSize.Size))
+                ModelState.AddModelError("Size", "This print size already exists. Edit its price instead.");
+
+            if (!ModelState.IsValid) return View(printSize);
+            _context.PrintSizePrice.Add(printSize);
+            await _context.SaveChangesAsync();
+            TempData["Message"] = $"Pricing added: {printSize.Size} at PKR {printSize.Price:0.00}.";
+            return RedirectToAction("ManagePrintSizes");
         }
 
-        // GET: Admins/EditPrintSize/5
         public async Task<IActionResult> EditPrintSize(int? id)
         {
+            if (Guard() is { } guard) return guard;
             if (id == null) return NotFound();
-
             var size = await _context.PrintSizePrice.FindAsync(id);
-            if (size == null) return NotFound();
-
-            return View(size);
+            return size == null ? NotFound() : View(size);
         }
 
-        // POST: Admins/EditPrintSize/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> EditPrintSize(int id, PrintSizePrice updatedSize)
         {
+            if (Guard() is { } guard) return guard;
             if (id != updatedSize.Id) return NotFound();
+            updatedSize.Size = (updatedSize.Size ?? string.Empty).Trim();
+            if (ModelState.IsValid &&
+                await _context.PrintSizePrice.AnyAsync(p => p.Size == updatedSize.Size && p.Id != id))
+                ModelState.AddModelError("Size", "Another pricing row already uses this size.");
 
-            if (ModelState.IsValid)
-            {
-                _context.Update(updatedSize);
-                await _context.SaveChangesAsync();
-                return RedirectToAction("ManagePrintSizes");
-            }
-            return View(updatedSize);
+            if (!ModelState.IsValid) return View(updatedSize);
+            _context.Update(updatedSize);
+            await _context.SaveChangesAsync();
+            TempData["Message"] = $"Pricing updated: {updatedSize.Size} at PKR {updatedSize.Price:0.00}.";
+            return RedirectToAction("ManagePrintSizes");
         }
 
-        // GET: Admins/DeletePrintSize/5
-        public async Task<IActionResult> DeletePrintSize(int? id)
-        {
-            if (id == null) return NotFound();
-
-            var size = await _context.PrintSizePrice.FindAsync(id);
-            if (size == null) return NotFound();
-
-            return View(size);
-        }
-
-        // POST: Admins/DeletePrintSize/5
         [HttpPost, ActionName("DeletePrintSize")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeletePrintSizeConfirmed(int id)
         {
+            if (Guard() is { } guard) return guard;
             var size = await _context.PrintSizePrice.FindAsync(id);
             if (size != null)
             {
                 _context.PrintSizePrice.Remove(size);
                 await _context.SaveChangesAsync();
+                TempData["Message"] = $"Pricing removed for size {size.Size}.";
             }
             return RedirectToAction("ManagePrintSizes");
         }
 
-        public async Task<IActionResult> VerifyPayment(int orderId)
-        {
-            var order = await _context.Order
-                .Include(o => o.User)
-                .FirstOrDefaultAsync(o => o.Id == orderId); // Include User for Email in view
-
-            if (order == null)
-                return NotFound();
-
-            if (string.IsNullOrEmpty(order.CreditCardNumber))
-            {
-                ViewBag.DecryptedCard = "⚠️ No credit card info available for this order.";
-            }
-            else
-            {
-                try
-                {
-                    ViewBag.DecryptedCard = _creditCardProtector.Decrypt(order.CreditCardNumber);
-                }
-                catch (Exception ex)
-                {
-                    ViewBag.DecryptedCard = $"❌ Failed to decrypt: {ex.Message}";
-                }
-            }
-
-            return View(order); // ✅ send model
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> ConfirmPayment(Order inputOrder)
-        {
-            var order = await _context.Order
-                .Include(o => o.User) // ✅ Ensure User is included
-                .FirstOrDefaultAsync(o => o.Id == inputOrder.Id);
-
-            if (order == null)
-                return NotFound();
-
-            order.Status = "Paid";
-            await _context.SaveChangesAsync();
-
-            if (order.User == null)
-                return BadRequest("❌ User not found for this order.");
-
-            string subject = $"✅ Order #{order.Id} Payment Confirmed";
-            string body = $@"
-        <h3>Thank you for your payment!</h3>
-        <p>Your order <strong>#{order.Id}</strong> has been marked as <strong>Paid</strong>.</p>
-        <p>Total Amount: <strong>{order.TotalAmount:C}</strong></p>
-        <p>We will now process and deliver your photos.</p>
-        <br />
-        <p>Best regards,<br />MyImage Team</p>";
-
-            SendEmail(order.User.Email, subject, body);
-
-            return RedirectToAction("AllOrders");
-        }
-
-
-        public void SendEmail(string toEmail, string subject, string body)
-        {
-            var fromEmail = "mustafatasir0@gmail.com";
-            var password = "dfhi hdnw baqm mmpr"; 
-
-            var mail = new MailMessage();
-            mail.From = new MailAddress(fromEmail, "MyImage Admin");
-            mail.To.Add(toEmail);
-            mail.Subject = subject;
-            mail.Body = body;
-            mail.IsBodyHtml = true;
-
-            using (var smtp = new SmtpClient("smtp.gmail.com", 587))
-            {
-                smtp.Credentials = new NetworkCredential(fromEmail, password);
-                smtp.EnableSsl = true;
-                smtp.Send(mail);
-            }
-        }
-        // GET: Admins/Users
+        // ---------- Users ----------
         public async Task<IActionResult> Users()
         {
-            var users = await _context.User.ToListAsync();
-            return View(users);
+            if (Guard() is { } guard) return guard;
+            return View(await _context.User.OrderBy(u => u.Id).ToListAsync());
         }
-        // GET: Users/Edit/5
+
         public async Task<IActionResult> EditUser(int? id)
         {
+            if (Guard() is { } guard) return guard;
             if (id == null) return NotFound();
-
             var user = await _context.User.FindAsync(id);
-            if (user == null) return NotFound();
-
-            return View(user);
+            return user == null ? NotFound() : View(user);
         }
 
-        // POST: Users/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> EditUser(int id, User user)
+        public async Task<IActionResult> EditUser(int id, string fullName, string email, string role)
         {
-            if (id != user.Id) return NotFound();
-
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    _context.Update(user);
-                    await _context.SaveChangesAsync();
-                    return RedirectToAction("Users", "Admins");
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!_context.User.Any(e => e.Id == user.Id)) return NotFound();
-                    else throw;
-                }
-            }
-
-            return View(user);
-        }
-        // GET: Users/Delete/5
-        public async Task<IActionResult> DeleteUser(int? id)
-        {
-            if (id == null) return NotFound();
-
+            if (Guard() is { } guard) return guard;
             var user = await _context.User.FindAsync(id);
             if (user == null) return NotFound();
 
-            _context.User.Remove(user);
-            await _context.SaveChangesAsync();
+            var normalized = Normalize(email);
+            if (string.IsNullOrWhiteSpace(fullName) || !normalized.Contains('@') ||
+                await _context.User.AnyAsync(u => u.Email == normalized && u.Id != id))
+            {
+                ModelState.AddModelError("", "Please enter a valid name and an unused email address.");
+                return View(user);
+            }
 
-            return RedirectToAction("Users", "Admins");
+            user.FullName = fullName.Trim();
+            user.Email = normalized;
+            user.Role = role == "Admin" ? "Admin" : "User";
+            await _context.SaveChangesAsync();
+            TempData["Message"] = $"User {user.Email} updated.";
+            return RedirectToAction("Users");
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteUser(int id)
+        {
+            if (Guard() is { } guard) return guard;
+            var user = await _context.User.FindAsync(id);
+            if (user != null)
+            {
+                var orders = await _context.Order.Include(o => o.PhotoOrderItems)
+                    .Where(o => o.UserId == user.Id).ToListAsync();
+                _context.Order.RemoveRange(orders);
+                _context.User.Remove(user);
+                await _context.SaveChangesAsync();
+                TempData["Message"] = $"User {user.Email} and their orders were deleted.";
+            }
+            return RedirectToAction("Users");
+        }
     }
 }

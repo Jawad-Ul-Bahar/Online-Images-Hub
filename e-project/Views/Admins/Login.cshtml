@@ -36,12 +36,19 @@
                     <div class="col-lg-6 bg-white">
                         <div class="p-5">
                             <div class="text-center mb-4">
-                                <h1 class="h4 text-gray-900">Admin Portal</h1>
-                                <p class="small text-muted">Sign in to manage the system</p>
+                                <h1 class="h4 text-gray-900">Online Images Hub Admin</h1>
+                                <p class="small text-muted">Sign in to manage orders, users and print pricing</p>
                             </div>
 
                             <form asp-action="Login" method="post" class="user">
-                                <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                                @if (ViewBag.Error != null)
+                                {
+                                    <div class="alert alert-danger">@ViewBag.Error</div>
+                                }
+                                @if (TempData["Message"] != null)
+                                {
+                                    <div class="alert alert-success">@TempData["Message"]</div>
+                                }
 
                                 <div class="form-group mb-3">
                                     <input asp-for="Email" class="form-control form-control-user" placeholder="Enter Email..." />
@@ -61,22 +68,11 @@
                                 </div>
 
                                 <button type="submit" class="btn btn-primary btn-user btn-block mt-3">Login</button>
-
-                                <hr>
-                                <a href="#" class="btn btn-google btn-user btn-block">
-                                    <i class="fab fa-google fa-fw"></i> Login with Google
-                                </a>
-                                <a href="#" class="btn btn-facebook btn-user btn-block">
-                                    <i class="fab fa-facebook-f fa-fw"></i> Login with Facebook
-                                </a>
                             </form>
 
                             <hr>
                             <div class="text-center">
-                                <a class="small" href="#">Forgot Password?</a>
-                            </div>
-                            <div class="text-center">
-                                <a class="small" asp-action="Register">Create an Account!</a>
+                                <a class="small" asp-action="Register">Create the first admin account</a>
                             </div>
                         </div>
                     </div>
